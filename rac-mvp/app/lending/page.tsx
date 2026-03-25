@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { waitForTransactionReceipt } from "@wagmi/core";
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { isAddress, zeroAddress } from "viem";
 
+import { useDemoMode } from "@/components/demo-provider";
 import { LendingTermsCard } from "@/components/lending-terms-card";
 import { DEFAULT_BORROW_CAP, DEFAULT_FEE_BPS, MOCK_STARTING_BALANCE } from "@/lib/constants";
 import { contractAddresses, wagmiConfig } from "@/lib/config";
@@ -30,6 +32,7 @@ const defaultPosition: BorrowPosition = {
 
 export default function LendingPage() {
   const { address, isConnected } = useAccount();
+  const { demoMode, demoWallet, demoTerms, demoPosition, demoHistory, borrowDemo, repayDemo } = useDemoMode();
   const publicClient = usePublicClient();
   const { writeContractAsync, isPending } = useWriteContract();
   const [borrowAmount, setBorrowAmount] = useState("40");
@@ -40,13 +43,15 @@ export default function LendingPage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [displayPosition, setDisplayPosition] = useState<BorrowPosition>(defaultPosition);
+  const activeAddress = demoMode ? demoWallet : address;
+  const activeConnected = demoMode || isConnected;
 
-  const safeWallet = ((address && isAddress(address) ? address : zeroAddress) as `0x${string}`);
+  const safeWallet = ((activeAddress && isAddress(activeAddress) ? activeAddress : zeroAddress) as `0x${string}`);
   const safeContract = ((contractAddresses.lendingProtocol ?? zeroAddress) as `0x${string}`);
 
   useEffect(() => {
-    setTrades(loadTrades(address));
-  }, [address]);
+    setTrades(loadTrades(activeAddress));
+  }, [activeAddress]);
 
   const { data, refetch: refetchTerms } = useReadContract({
     address: safeContract,
@@ -54,7 +59,7 @@ export default function LendingPage() {
     functionName: "getBorrowTerms",
     args: [safeWallet],
     query: {
-      enabled: Boolean(contractAddresses.lendingProtocol && address),
+      enabled: Boolean(!demoMode && contractAddresses.lendingProtocol && activeAddress),
       refetchInterval: 15000
     }
   });
@@ -65,13 +70,16 @@ export default function LendingPage() {
     functionName: "getBorrowPosition",
     args: [safeWallet],
     query: {
-      enabled: Boolean(contractAddresses.lendingProtocol && address),
+      enabled: Boolean(!demoMode && contractAddresses.lendingProtocol && activeAddress),
       refetchInterval: 15000
     }
   });
 
-  const terms = useMemo(() => mapBorrowTerms(data as never) ?? defaultTerms, [data]);
-  const position = useMemo(() => mapBorrowPosition(positionData as never) ?? defaultPosition, [positionData]);
+  const terms = useMemo(() => (demoMode ? demoTerms : mapBorrowTerms(data as never) ?? defaultTerms), [data, demoMode, demoTerms]);
+  const position = useMemo(
+    () => (demoMode ? demoPosition : mapBorrowPosition(positionData as never) ?? defaultPosition),
+    [positionData, demoMode, demoPosition]
+  );
   useEffect(() => {
     setDisplayPosition(position);
   }, [position]);
@@ -84,8 +92,15 @@ export default function LendingPage() {
   const canRepay = repayRequestedAmount > 0 && repayRequestedAmount <= displayPosition.borrowed;
 
   useEffect(() => {
+    if (demoMode) {
+      setHistory(demoHistory);
+      setHistoryError("");
+      setHistoryLoading(false);
+      return;
+    }
+
     async function fetchHistory() {
-      if (!publicClient || !contractAddresses.lendingProtocol || !address) {
+      if (!publicClient || !contractAddresses.lendingProtocol || !activeAddress) {
         setHistory([]);
         setHistoryError("");
         return;
@@ -159,10 +174,20 @@ export default function LendingPage() {
     }
 
     void fetchHistory();
-  }, [address, publicClient, safeWallet, displayPosition.borrowed]);
+  }, [activeAddress, demoHistory, demoMode, publicClient, safeWallet, displayPosition.borrowed]);
 
   async function handleBorrow() {
-    if (!contractAddresses.lendingProtocol || !address || requestedAmount <= 0) {
+    if (!activeAddress || requestedAmount <= 0) {
+      return;
+    }
+
+    if (demoMode) {
+      const succeeded = borrowDemo(requestedAmount);
+      setActionMessage(succeeded ? `Borrowed ${requestedAmount} successfully in Demo Mode.` : "Borrow amount exceeds the current demo cap.");
+      return;
+    }
+
+    if (!contractAddresses.lendingProtocol) {
       return;
     }
 
@@ -189,7 +214,17 @@ export default function LendingPage() {
   }
 
   async function handleRepay() {
-    if (!contractAddresses.lendingProtocol || !address || repayRequestedAmount <= 0) {
+    if (!activeAddress || repayRequestedAmount <= 0) {
+      return;
+    }
+
+    if (demoMode) {
+      const succeeded = repayDemo(repayRequestedAmount);
+      setActionMessage(succeeded ? `Repaid ${repayRequestedAmount} successfully in Demo Mode.` : "Repay amount exceeds current demo debt.");
+      return;
+    }
+
+    if (!contractAddresses.lendingProtocol) {
       return;
     }
 
@@ -216,7 +251,21 @@ export default function LendingPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6">
+      <div className="page-side-sprite left-[-170px] top-10 hidden xl:flex">
+        <Image src="/assets/bank.png" alt="Pixel bank" width={200} height={200} className="sprite-float h-auto w-[180px]" priority />
+      </div>
+      <div className="page-side-sprite page-side-sprite-right">
+        <Image
+          src="/assets/banker.png"
+          alt="Pixel banker"
+          width={200}
+          height={200}
+          className="sprite-float-delayed h-auto w-[180px]"
+          priority
+        />
+      </div>
+
       <section className="card-surface space-y-4">
         <div className="eyebrow">Borrowing Protocol (Bank)</div>
         <h1 className="font-display text-5xl text-ink">Borrowing dashboard</h1>
@@ -227,19 +276,19 @@ export default function LendingPage() {
       </section>
 
       <section className="card-surface grid gap-4 md:grid-cols-4">
-        <InfoCard label="Wallet" value={isConnected && address ? shortenAddress(address) : "Connect a wallet"} />
-        <InfoCard label="Shared wallet balance" value={formatCurrency(isConnected ? walletBalance : MOCK_STARTING_BALANCE)} />
+        <InfoCard label="Wallet" value={activeConnected && activeAddress ? shortenAddress(activeAddress) : "Connect a wallet"} />
+        <InfoCard label="Shared wallet balance" value={formatCurrency(activeConnected ? walletBalance : MOCK_STARTING_BALANCE)} />
         <InfoCard label="Trading PnL" value={formatCurrency(metrics.totalPnl)} />
         <InfoCard label="Outstanding debt" value={formatCurrency(displayPosition.borrowed)} />
       </section>
 
-      {!isConnected ? (
+      {!activeConnected ? (
         <section className="card-surface text-sm leading-7 text-smoke">
-          Connect a wallet to read borrowing terms and submit a borrow transaction for that address.
+          Connect a wallet or enable Demo Mode to read borrowing terms and submit a borrow transaction for that address.
         </section>
       ) : null}
 
-      {!contractAddresses.lendingProtocol ? (
+      {!demoMode && !contractAddresses.lendingProtocol ? (
         <section className="card-surface text-sm leading-7 text-smoke">
           No lending contract address configured. Set `NEXT_PUBLIC_LENDING_PROTOCOL_ADDRESS` after deployment to enable live term reads.
         </section>
@@ -256,15 +305,16 @@ export default function LendingPage() {
         canRepay={canRepay}
         onBorrow={handleBorrow}
         onRepay={handleRepay}
-        isBorrowing={isPending}
-        isRepaying={isPending}
+        isBorrowing={demoMode ? false : isPending}
+        isRepaying={demoMode ? false : isPending}
         actionMessage={actionMessage}
+        demoMode={demoMode}
       />
 
       <section className="card-surface space-y-5">
         <div>
           <div className="eyebrow">Borrowing history</div>
-          <h2 className="font-display text-3xl text-ink">Onchain borrow and repayment activity</h2>
+          <h2 className="font-display text-3xl text-ink">{demoMode ? "Demo borrow and repayment activity" : "Onchain borrow and repayment activity"}</h2>
         </div>
         {historyError ? <p className="text-sm leading-7 text-ember">{historyError}</p> : null}
         {historyLoading ? (
@@ -272,7 +322,7 @@ export default function LendingPage() {
         ) : history.length === 0 ? (
           <p className="text-sm leading-7 text-smoke">No borrow or repayment activity yet for this wallet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-[28px] border border-ink/10 bg-white/60">
+          <div className="pixel-subpanel overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.18em] text-smoke">
                 <tr>
@@ -339,7 +389,7 @@ async function getLogsInChunks({
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-3xl border border-ink/10 bg-white/60 p-5">
+    <div className="pixel-subpanel p-5">
       <div className="text-xs uppercase tracking-[0.18em] text-smoke">{label}</div>
       <div className="mt-2 font-display text-3xl text-ink">{value}</div>
     </div>

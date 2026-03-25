@@ -33,7 +33,7 @@ export function QualificationCard({ metrics }: { metrics: WalletMetrics }) {
       </div>
       <div className="space-y-3">
         {checks.map((check) => (
-          <div key={check.label} className="flex items-center justify-between gap-4 rounded-3xl border border-ink/10 bg-white/60 px-4 py-4">
+          <div key={check.label} className="pixel-subpanel flex items-center justify-between gap-4 px-4 py-4">
             <div>
               <div className="font-semibold text-ink">{check.label}</div>
               <div className="text-sm text-smoke">Current: {check.value}</div>
@@ -42,7 +42,7 @@ export function QualificationCard({ metrics }: { metrics: WalletMetrics }) {
           </div>
         ))}
       </div>
-      <div className="rounded-3xl border border-ember/20 bg-ember/6 px-4 py-4 text-sm text-ink">
+      <div className="pixel-subpanel bg-ember/6 px-4 py-4 text-sm text-ink">
         Slash candidate if max drawdown exceeds {SLASH_DRAWDOWN_THRESHOLD}% or an admin manually slashes the bond.
       </div>
     </section>

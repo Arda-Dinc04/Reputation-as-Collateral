@@ -1,29 +1,34 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useAccount, useReadContract } from "wagmi";
 import { isAddress, zeroAddress } from "viem";
 
 import { BondCard } from "@/components/bond-card";
+import { useDemoMode } from "@/components/demo-provider";
 import { QualificationCard } from "@/components/qualification-card";
 import { TradingPanel } from "@/components/trading-panel";
 import { contractAddresses } from "@/lib/config";
 import { mapBondResult, tradingRBAbi } from "@/lib/contracts";
 import { calculateWalletMetrics } from "@/lib/scoring";
-import { getCurrentPrice, getMarketSignal, loadTrades, recordTrade } from "@/lib/trading-engine";
+import { getCurrentPrice, getMarketSeries, getMarketSignal, loadTrades, recordTrade } from "@/lib/trading-engine";
 import type { TradeSide } from "@/lib/types";
 import { formatCurrency, safeParseFloat } from "@/lib/utils";
 
 export default function TradingPage() {
   const { address, isConnected } = useAccount();
+  const { demoMode, demoWallet, demoBond } = useDemoMode();
   const [tradeAmount, setTradeAmount] = useState("25");
-  const [trades, setTrades] = useState(() => loadTrades(address));
+  const activeAddress = demoMode ? demoWallet : address;
+  const activeConnected = demoMode || isConnected;
+  const [trades, setTrades] = useState(() => loadTrades(activeAddress));
 
   useEffect(() => {
-    setTrades(loadTrades(address));
-  }, [address]);
+    setTrades(loadTrades(activeAddress));
+  }, [activeAddress]);
 
-  const safeWallet = ((address && isAddress(address) ? address : zeroAddress) as `0x${string}`);
+  const safeWallet = ((activeAddress && isAddress(activeAddress) ? activeAddress : zeroAddress) as `0x${string}`);
   const safeContract = ((contractAddresses.tradingRB ?? zeroAddress) as `0x${string}`);
   const { data: bondData, isLoading: isBondLoading } = useReadContract({
     address: safeContract,
@@ -31,7 +36,7 @@ export default function TradingPage() {
     functionName: "getBondByOwner",
     args: [safeWallet],
     query: {
-      enabled: Boolean(contractAddresses.tradingRB && address),
+      enabled: Boolean(!demoMode && contractAddresses.tradingRB && activeAddress),
       refetchInterval: 15000
     }
   });
@@ -39,32 +44,47 @@ export default function TradingPage() {
   const orderedTrades = useMemo(() => [...trades].reverse(), [trades]);
   const metrics = useMemo(() => calculateWalletMetrics(orderedTrades), [orderedTrades]);
   const currentPrice = useMemo(() => getCurrentPrice(orderedTrades), [orderedTrades]);
+  const marketSeries = useMemo(() => getMarketSeries(orderedTrades), [orderedTrades]);
   const signal = useMemo(() => getMarketSignal(orderedTrades), [orderedTrades]);
-  const bond = useMemo(() => mapBondResult(bondData as never), [bondData]);
+  const bond = useMemo(() => (demoMode ? demoBond : mapBondResult(bondData as never)), [bondData, demoBond, demoMode]);
   const parsedTradeAmount = safeParseFloat(tradeAmount, 0);
 
   function handleTrade(side: TradeSide) {
-    if (!address || parsedTradeAmount <= 0) {
+    if (!activeAddress || parsedTradeAmount <= 0) {
       return;
     }
 
-    const next = recordTrade(address, side, parsedTradeAmount);
+    const next = recordTrade(activeAddress, side, parsedTradeAmount);
     setTrades(next.trades);
   }
 
   return (
-    <div className="space-y-6">
-      <TradingPanel
-        currentPrice={currentPrice}
-        signal={signal}
-        tradeAmount={tradeAmount}
-        onTradeAmountChange={setTradeAmount}
-        onSubmit={handleTrade}
-        disabled={!isConnected || parsedTradeAmount <= 0}
-      />
+    <div className="relative space-y-6">
+      <div className="page-side-sprite page-side-sprite-right">
+        <Image
+          src="/assets/Trader.png"
+          alt="Pixel trader"
+          width={220}
+          height={220}
+          className="sprite-float h-auto w-[190px]"
+          priority
+        />
+      </div>
+
+      <section>
+        <TradingPanel
+          currentPrice={currentPrice}
+          signal={signal}
+          marketSeries={marketSeries}
+          tradeAmount={tradeAmount}
+          onTradeAmountChange={setTradeAmount}
+          onSubmit={handleTrade}
+          disabled={!activeConnected || parsedTradeAmount <= 0}
+        />
+      </section>
 
       <div className="grid gap-6 xl:grid-cols-[0.82fr_1.18fr]">
-        <BondCard bond={bond} loading={isBondLoading} title="Current RB" />
+        <BondCard bond={bond} metrics={metrics} loading={isBondLoading} title="Current RB" />
         <QualificationCard metrics={metrics} />
       </div>
 
@@ -73,12 +93,12 @@ export default function TradingPage() {
           <div className="eyebrow">Closed trades</div>
           <h2 className="font-display text-3xl text-ink">Trade history</h2>
         </div>
-        {!isConnected ? (
-          <p className="text-sm leading-7 text-smoke">Connect a wallet to start generating Trading Protocol history.</p>
+        {!activeConnected ? (
+          <p className="text-sm leading-7 text-smoke">Connect a wallet or enable Demo Mode to start generating Trading Protocol history.</p>
         ) : trades.length === 0 ? (
           <p className="text-sm leading-7 text-smoke">No closed trades yet. Submit a long or short trade to begin building reputation.</p>
         ) : (
-          <div className="overflow-x-auto rounded-[28px] border border-ink/10 bg-white/60">
+          <div className="pixel-subpanel overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-ink/10 text-xs uppercase tracking-[0.18em] text-smoke">
                 <tr>

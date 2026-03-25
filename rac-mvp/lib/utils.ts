@@ -33,6 +33,20 @@ export function formatDateTime(value?: number) {
   return new Date(value * 1000).toLocaleString();
 }
 
+export function formatCompactDateTime(value?: number) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(new Date(value * 1000));
+}
+
 export function formatFeeBps(value: number) {
   return `${(value / 100).toFixed(2)}%`;
 }

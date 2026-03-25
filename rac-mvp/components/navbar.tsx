@@ -19,11 +19,11 @@ export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink/10 bg-sand/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b-2 border-ink bg-[#efe7d8]/95 backdrop-blur-xl">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 py-4">
         <div>
-          <div className="font-display text-lg font-semibold tracking-[0.28em] text-ink">RAC MVP</div>
-          <div className="text-xs uppercase tracking-[0.22em] text-smoke">Reputation as collateral</div>
+          <div className="font-display text-3xl uppercase tracking-[0.2em] text-ink">RAC MVP</div>
+          <div className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-smoke">Reputation as collateral</div>
         </div>
         <nav className="hidden items-center gap-2 md:flex">
           {links.map((link) => (
@@ -31,8 +31,8 @@ export function Navbar() {
               key={link.href}
               href={link.href}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-semibold text-smoke transition hover:bg-ink hover:text-sand",
-                pathname === link.href && "bg-ink text-sand"
+                "pixel-subpanel px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-smoke transition hover:border-gold/60 hover:bg-gold/20 hover:text-ink",
+                pathname === link.href && "border-gold/70 bg-gold/20 text-ink shadow-[3px_3px_0_0_rgba(245,215,106,0.22)]"
               )}
             >
               {link.label}

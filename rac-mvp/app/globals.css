@@ -14,9 +14,17 @@ body {
 
 body {
   background:
-    radial-gradient(circle at 10% 0%, rgba(227, 91, 47, 0.1), transparent 32%),
-    radial-gradient(circle at 90% 20%, rgba(196, 163, 76, 0.14), transparent 28%),
+    radial-gradient(circle at 10% 0%, rgba(245, 215, 106, 0.18), transparent 28%),
+    radial-gradient(circle at 90% 20%, rgba(108, 87, 255, 0.08), transparent 24%),
+    linear-gradient(rgba(24, 21, 19, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(24, 21, 19, 0.1) 1px, transparent 1px),
     #efe7d8;
+  background-size: auto, auto, 20px 20px, 20px 20px, auto;
+  image-rendering: pixelated;
+}
+
+img {
+  image-rendering: pixelated;
 }
 
 * {
@@ -29,14 +37,107 @@ body {
 
 @layer components {
   .card-surface {
-    @apply rounded-[32px] border border-ink/10 bg-panel/80 p-6 shadow-card backdrop-blur-sm;
+    @apply border-2 border-ink bg-[#fff8e3] p-6 backdrop-blur-sm;
+    box-shadow: 0 0 0 2px #181513, 8px 8px 0 0 rgba(24, 21, 19, 0.16);
+    clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px));
   }
 
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.22em] text-smoke;
+    @apply font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-smoke;
   }
 
   .action-link {
-    @apply inline-flex items-center justify-center rounded-full border border-ink/15 px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-ink transition hover:bg-ink hover:text-sand;
+    @apply inline-flex items-center justify-center border-2 border-ink bg-[#fff1b8] px-5 py-3 font-mono text-xs font-bold uppercase tracking-[0.22em] text-ink transition;
+    box-shadow: 4px 4px 0 0 rgba(24, 21, 19, 0.18);
+  }
+
+  .action-link:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 0 rgba(24, 21, 19, 0.18);
+  }
+
+  .pixel-panel {
+    box-shadow: 0 0 0 2px #181513, 8px 8px 0 0 rgba(24, 21, 19, 0.18);
+    clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px));
+  }
+
+  .pixel-button {
+    @apply inline-flex items-center justify-center border-2 border-ink px-5 py-3 text-xs font-bold uppercase tracking-[0.22em] text-ink transition;
+    box-shadow: 4px 4px 0 0 rgba(24, 21, 19, 0.18);
+  }
+
+  .pixel-button:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 0 rgba(24, 21, 19, 0.18);
+  }
+
+  .pixel-grid {
+    background-image:
+      linear-gradient(rgba(24, 21, 19, 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24, 21, 19, 0.12) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .pixel-scanlines::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.03),
+      rgba(255, 255, 255, 0.03) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  .pixel-subpanel {
+    @apply border-2 border-ink bg-[#fff8e3];
+    box-shadow: 4px 4px 0 0 rgba(24, 21, 19, 0.14);
+    clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+  }
+
+  .pixel-readout {
+    @apply inline-flex items-center border-2 border-ink bg-ink px-4 py-2 font-display text-5xl leading-none text-gold;
+    letter-spacing: 0.08em;
+    box-shadow: inset 0 0 0 2px rgba(248, 240, 213, 0.08), 4px 4px 0 0 rgba(24, 21, 19, 0.16);
+    text-shadow: 2px 2px 0 rgba(245, 215, 106, 0.18);
+  }
+
+  .sprite-frame {
+    @apply pixel-subpanel relative overflow-hidden bg-[#fff1b8]/90;
+  }
+
+  .page-side-sprite {
+    @apply pointer-events-none absolute z-10 hidden xl:flex;
+  }
+
+  .page-side-sprite-left {
+    @apply left-[-88px] top-10;
+  }
+
+  .page-side-sprite-right {
+    @apply right-[-88px] top-10;
+  }
+
+  .sprite-float {
+    animation: sprite-bob 2.8s ease-in-out infinite;
+  }
+
+  .sprite-float-delayed {
+    animation: sprite-bob 3.2s ease-in-out infinite;
+    animation-delay: 0.45s;
+  }
+}
+
+@keyframes sprite-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
   }
 }

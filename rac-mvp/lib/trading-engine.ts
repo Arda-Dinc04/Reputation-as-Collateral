@@ -47,6 +47,19 @@ export function getCurrentPrice(trades: Trade[]) {
   return price;
 }
 
+export function getMarketSeries(trades: Trade[], points = 12) {
+  const totalPoints = Math.max(points, trades.length + 1);
+  const series = [BASE_PRICE];
+  let price = BASE_PRICE;
+
+  for (let index = 0; index < totalPoints - 1; index += 1) {
+    price = Number((price * (1 + getPriceMoveByIndex(index) / 100)).toFixed(2));
+    series.push(price);
+  }
+
+  return series.slice(-points);
+}
+
 export function getMarketSignal(trades: Trade[]) {
   return getPriceMoveByIndex(trades.length) >= 0 ? "Bullish tape" : "Bearish tape";
 }

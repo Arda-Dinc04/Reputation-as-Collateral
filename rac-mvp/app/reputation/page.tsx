@@ -5,6 +5,7 @@ import { useAccount, useReadContract } from "wagmi";
 import { isAddress, zeroAddress } from "viem";
 
 import { BondCard } from "@/components/bond-card";
+import { useDemoMode } from "@/components/demo-provider";
 import { QualificationCard } from "@/components/qualification-card";
 import { contractAddresses } from "@/lib/config";
 import { mapBondResult, tradingRBAbi } from "@/lib/contracts";
@@ -14,13 +15,16 @@ import { calculateWalletMetrics } from "@/lib/scoring";
 
 export default function ReputationPage() {
   const { address, isConnected } = useAccount();
+  const { demoMode, demoWallet, demoBond } = useDemoMode();
+  const activeAddress = demoMode ? demoWallet : address;
+  const activeConnected = demoMode || isConnected;
   const [trades, setTrades] = useState<Trade[]>([]);
 
   useEffect(() => {
-    setTrades(loadTrades(address));
-  }, [address]);
+    setTrades(loadTrades(activeAddress));
+  }, [activeAddress]);
 
-  const safeWallet = ((address && isAddress(address) ? address : zeroAddress) as `0x${string}`);
+  const safeWallet = ((activeAddress && isAddress(activeAddress) ? activeAddress : zeroAddress) as `0x${string}`);
   const safeContract = ((contractAddresses.tradingRB ?? zeroAddress) as `0x${string}`);
   const { data, isLoading } = useReadContract({
     address: safeContract,
@@ -28,12 +32,12 @@ export default function ReputationPage() {
     functionName: "getBondByOwner",
     args: [safeWallet],
     query: {
-      enabled: Boolean(contractAddresses.tradingRB && address),
+      enabled: Boolean(!demoMode && contractAddresses.tradingRB && activeAddress),
       refetchInterval: 15000
     }
   });
 
-  const bond = useMemo(() => mapBondResult(data as never), [data]);
+  const bond = useMemo(() => (demoMode ? demoBond : mapBondResult(data as never)), [data, demoBond, demoMode]);
   const metrics = useMemo(() => calculateWalletMetrics([...trades].reverse()), [trades]);
 
   return (
@@ -42,22 +46,24 @@ export default function ReputationPage() {
         <div className="eyebrow">Trading Protocol reputation layer</div>
         <h1 className="font-display text-5xl text-ink">Trading Reputation Bond</h1>
         <p className="max-w-3xl text-base leading-8 text-smoke">
-          This page shows the wallet’s onchain Trading RB state. The bond is valid only while it remains active and unexpired.
+          {demoMode
+            ? "This page shows the demo Trading RB state. You can mint, slash, and replay the full reputation flow without connecting a wallet."
+            : "This page shows the wallet’s onchain Trading RB state. The bond is valid only while it remains active and unexpired."}
         </p>
       </section>
 
-      {!isConnected ? (
-        <section className="card-surface text-sm leading-7 text-smoke">Connect a wallet to read its Trading RB status.</section>
+      {!activeConnected ? (
+        <section className="card-surface text-sm leading-7 text-smoke">Connect a wallet or enable Demo Mode to read Trading RB status.</section>
       ) : null}
 
-      {!contractAddresses.tradingRB ? (
+      {!demoMode && !contractAddresses.tradingRB ? (
         <section className="card-surface text-sm leading-7 text-smoke">
           No Trading RB contract address configured. Set `NEXT_PUBLIC_TRADING_RB_ADDRESS` after deployment to enable onchain reads.
         </section>
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[0.82fr_1.18fr]">
-        <BondCard bond={bond} loading={isLoading} title="Current RB" />
+        <BondCard bond={bond} metrics={metrics} loading={isLoading} title="Current RB" />
         <QualificationCard metrics={metrics} />
       </div>
     </div>
