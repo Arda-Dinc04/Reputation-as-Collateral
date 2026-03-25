@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(227, 91, 47, 0.1), transparent 32%),
+    radial-gradient(circle at 90% 20%, rgba(196, 163, 76, 0.14), transparent 28%),
+    #efe7d8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(227, 91, 47, 0.2);
+}
+
+@layer components {
+  .card-surface {
+    @apply rounded-[32px] border border-ink/10 bg-panel/80 p-6 shadow-card backdrop-blur-sm;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.22em] text-smoke;
+  }
+
+  .action-link {
+    @apply inline-flex items-center justify-center rounded-full border border-ink/15 px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-ink transition hover:bg-ink hover:text-sand;
+  }
+}
