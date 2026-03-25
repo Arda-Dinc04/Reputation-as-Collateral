@@ -161,6 +161,32 @@ npm run deploy
 
 4. Restart the Next.js app so the frontend picks up the addresses.
 
+## Vercel deployment
+
+This repository is a monorepo-style layout where the actual Next.js app lives in `rac-mvp/`.
+
+If you import the GitHub repository into Vercel, you must set:
+
+- Root Directory: `rac-mvp`
+- Framework Preset: `Next.js`
+
+Environment variables to set in Vercel:
+
+- `NEXT_PUBLIC_CHAIN_ID`
+- `NEXT_PUBLIC_TRADING_RB_ADDRESS`
+- `NEXT_PUBLIC_LENDING_PROTOCOL_ADDRESS`
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+
+Optional if you also want contract scripts or backend integrations in that environment:
+
+- `RPC_URL`
+- `PRIVATE_KEY`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+If Vercel is pointed at the repository root instead of `rac-mvp`, the deployment will usually show a generic `404: NOT_FOUND` page because it is not building the Next app directory.
+
 ## Demo walkthrough
 
 1. Connect a wallet on the landing page.
